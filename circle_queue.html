@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>회전목마 원형 큐</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FFD566;--card:#FFF9E8;--ink:#3D1A05;--ink2:#7A3E12;--soft:#FFF1C9;--red:#D92323;--blue:#2563EB;--green:#15803D;--line:#E8D29B;--font:'Noto Sans KR',system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;--mono:'JetBrains Mono','Noto Sans KR',ui-monospace,Consolas,monospace;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-weight:500;line-height:1.5}
+[hidden]{display:none!important}
+button{font-family:inherit;color:inherit}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.wrap{max-width:1380px;margin:0 auto;padding:20px 12px 40px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+h1{margin:0;font-size:clamp(21px,3vw,32px);font-weight:900}
+.tabs{display:flex;gap:6px;padding:6px;border:2px solid #C9972F;border-radius:20px;background:#F5C45A}
+.tabs button{border:0;background:transparent;padding:10px 16px;border-radius:14px;font-weight:700;font-size:15px;cursor:pointer;color:var(--ink2)}
+.tabs button[aria-selected=true]{background:var(--ink);color:#fff}
+.card{background:var(--card);border:3px solid var(--ink);border-radius:26px;box-shadow:7px 7px 0 var(--ink);padding:22px 20px}
+.badge{display:inline-block;padding:3px 14px;border-radius:999px;border:1.5px solid var(--ink2);background:#FFE08A;font-size:12px;font-weight:900}
+h2{margin:8px 0 2px;font-size:clamp(18px,2.2vw,23px);font-weight:900}
+.sub{margin:0;color:var(--ink2);font-weight:700;font-size:14px}
+.red{color:var(--red)}.blue{color:var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 16px}
+.slide{text-align:center;display:flex;flex-direction:column}
+.art{flex:1;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;min-height:200px;margin:10px 0}
+.art svg{width:100%;max-width:320px;height:auto}
+.art figure{margin:0;width:46%;min-width:120px}
+.art figcaption{font-size:12px;font-weight:700}
+.art figcaption code{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink2)}
+.note{background:var(--soft);border:2px solid var(--line);border-radius:16px;padding:12px 14px;font-weight:700;font-size:14.5px}
+.sim{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,480px);gap:20px 28px;align-items:start}
+.full{grid-column:1/-1}
+.mode-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 12px}
+.seg{display:inline-flex;border:3px solid var(--ink);border-radius:16px;overflow:hidden;background:#fff;margin:0;flex:none}
+.seg button{border:0;background:#fff;padding:9px 20px;font-weight:900;font-size:15px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.exp{display:inline-flex;align-items:center;gap:10px;background:#FFE9E9;border:2px dashed var(--red);border-radius:14px;padding:7px 12px;margin:0;cursor:pointer;font-size:12.5px;line-height:1.35;flex:1;min-width:220px}
+.exp input{width:20px;height:20px;accent-color:var(--red);flex:none}
+.btns{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 14px}
+.btn{border:3px solid var(--ink);border-radius:18px;padding:12px 18px;font-size:16px;font-weight:900;cursor:pointer;box-shadow:4px 4px 0 var(--ink);color:#fff}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.btn.b{background:var(--blue)}.btn.r{background:var(--red)}.btn.p{background:#fff;color:var(--ink)}
+.status{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:10px;font-size:14.5px;font-weight:700}
+.state{padding:5px 14px;border-radius:999px;border:2px solid;font-weight:900;font-size:14px}
+.state.ok{background:#DCF5E3;border-color:var(--green);color:var(--green)}
+.state.warn{background:#FFF1C9;border-color:#B07A00;color:#7A5200}
+.state.bad{background:#FFE0E0;border-color:var(--red);color:var(--red)}
+.msg{min-height:3.4em;border-radius:14px;padding:10px 14px;font-weight:700;font-size:14.5px;background:var(--soft);border:2px solid var(--line);margin-bottom:12px}
+.msg.warn{background:#FFF1C9;border-color:#B07A00}.msg.bad{background:#FFE0E0;border-color:var(--red);color:#7A1010}.msg.good{background:#DCF5E3;border-color:var(--green);color:#0F5A2B}
+.mission{border:2px solid var(--line);border-radius:14px;padding:10px 14px;font-size:13.5px;background:#fff}
+.mission h3{margin:0 0 4px;font-size:14px;font-weight:900}.mission ol{margin:0;padding-left:20px}.mission p{margin:6px 0 0}
+.stagewrap{position:relative;width:100%;max-width:480px;aspect-ratio:1/1;margin:0 auto;background:var(--soft);border:3px solid var(--ink);border-radius:24px;overflow:hidden}
+.stage{position:absolute;left:0;top:0;width:480px;height:480px;transform-origin:0 0}
+.bg{position:absolute;inset:0;width:480px;height:480px;transition:opacity .5s}
+.stage[data-mode=linear] .bg-ring,.stage[data-mode=circular] .bg-line{opacity:0}
+.cell{position:absolute;left:0;top:0;width:46px;height:52px}
+.ready .cell{transition:transform .8s cubic-bezier(.55,0,.25,1)}
+.chip{width:100%;height:100%;border-radius:14px;border:2.5px solid var(--ink);background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+.chip .idx{position:absolute;top:2px;left:0;right:0;text-align:center;font-family:var(--mono);font-size:9.5px;font-weight:700;color:var(--ink2);line-height:1}
+.chip .no{font-size:19px;font-weight:900;line-height:1;margin-top:8px;color:var(--ink)}
+.chip.filled{background:linear-gradient(#FFD34D,#F5A30A)}
+.chip.hatch{border-style:dashed;background:repeating-linear-gradient(45deg,#E6D3A8 0 4px,#FFF6DC 4px 9px)}
+.chip.hatch .no{font-size:11px;font-weight:700;color:var(--ink2)}
+.chip.pop{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(.3);opacity:.2}100%{transform:scale(1);opacity:1}}
+.ghost .chip{animation:fly .9s ease-out forwards}
+@keyframes fly{to{transform:translateY(-46px) scale(1.15);opacity:0}}
+.mk{position:absolute;left:0;top:0;width:78px;height:34px;border-radius:10px;border:2.5px solid;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;z-index:3}
+.ready .mk{transition:transform .5s cubic-bezier(.55,0,.25,1)}
+.mk b{font-size:12px;font-weight:900}.mk small{font-family:var(--mono);font-size:9px;font-weight:700}
+.mk.f{background:#DBEAFE;border-color:var(--blue);color:#1E40AF}.mk.r{background:#FFE0E0;border-color:var(--red);color:#9B1111}
+.wall{position:absolute;left:452px;top:204px;width:8px;height:72px;border-radius:4px;background:var(--ink);transition:opacity .5s}
+.wallt{position:absolute;left:442px;top:278px;width:28px;text-align:center;font-size:12px;font-weight:900;transition:opacity .5s}
+.stage[data-mode=circular] .wall,.stage[data-mode=circular] .wallt{opacity:0}
+.center{position:absolute;left:150px;top:190px;width:180px;text-align:center;pointer-events:none;transition:opacity .5s}
+.center b{display:block;font-size:26px;font-weight:900}.center span{font-size:12.5px;font-weight:700;color:var(--ink2)}
+.stage[data-mode=linear] .center{opacity:0}
+.code{background:var(--ink);color:#FFE9A8;border-radius:20px;padding:16px 18px}
+.code h4{margin:0 0 6px;font-size:12.5px;font-weight:700;color:#C99A5B}
+.vars{font-family:var(--mono);font-size:13px;line-height:1.7;margin-bottom:10px;word-break:break-word}
+.fns{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:10px 20px}
+.code pre{margin:0;font-family:var(--mono);font-size:12.5px;line-height:1.65;white-space:pre-wrap;word-break:break-word;background:#2F1304;border:1.5px solid #5A2C10;border-radius:12px;padding:8px 6px}
+.l{display:block;padding:0 8px;border-radius:6px}
+.l.off{opacity:.38}.l.on{background:#7A3412;color:#fff;opacity:1}
+.c{color:#C99A5B}.l.on .c{color:#FFD9A0}
+.cf{color:#8EC1FF;font-weight:700}.cr{color:#FF9B9B;font-weight:700}
+.t{color:#7DFFA6;font-weight:700}.fl{color:#FF9B9B;font-weight:700}
+.foot{margin-top:20px;text-align:center;font-size:12.5px;color:var(--ink2);font-weight:700}
+.short .art{min-height:150px}
+@media(max-width:960px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.sim{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.card{padding:16px 12px;box-shadow:5px 5px 0 var(--ink)}.tabs button{padding:9px 12px;font-size:14px}}
+@media(prefers-reduced-motion:reduce){.ready .cell,.ready .mk,.bg,.wall,.wallt,.center{transition:none}.chip.pop,.ghost .chip{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <h1>🎠 회전목마로 배우는 원형 큐</h1>
+  <nav class="tabs" role="tablist">
+    <button role="tab" id="tab-slides" aria-selected="true">슬라이드</button>
+    <button role="tab" id="tab-sim" aria-selected="false">실습 시뮬레이터</button>
+  </nav>
+</header>
+<main>
+<section id="view-slides">
+ <div class="grid">
+  <article class="card slide short"><h2>선형큐 한계1. pop(0)</h2><p class="sub">맨 앞을 꺼내면 뒤가 전부 당겨져요</p><div class="art" id="art1"></div><div class="note">A 탑승 -> B, C, D <b class="red">모두 한 칸씩 앞으로!</b><br>100명이면 한 명 탑승할 때마다 99명 이동<br><b class="red">문제점: 줄이 길수록 탑승이 느려져요.</b></div></article>
+  <article class="card slide short"><h2>선형큐 한계2. front만 옮기기</h2><p class="sub">당기지 않는 대신 앞자리가 낭비돼요</p><div class="art" id="art2"></div><div class="note">번호표는 그대로, <b class="blue">front 표시만</b> 한 칸 이동<br><b class="red">문제점: rear가 마지막 칸에 닿으면</b><br><b class="red">앞이 비어 있어도</b> 자료를 더 못 넣어요.</div></article>
+  <article class="card slide short"><h2><b class="red">해결 방법: 원형 큐</b></h2><p class="sub">회전목마처럼 시작과 끝을 이어붙여요.</p><div class="art" id="art3"></div><div class="note">마지막 칸 다음은 다시 <b>[0]</b><br>나머지 연산(%)으로 계산해요.<br>(7 + 1) % 8 = <b class="red">0</b></div></article>
+ </div>
+</section>
+
+<section id="view-sim" hidden>
+ <div class="card sim">
+  <div>
+   <span class="badge">INTERACTIVE SIMULATOR</span>
+   <h2>직접 줄을 세워 보세요!</h2>
+   <div class="mode-row">
+    <div class="seg" role="group" aria-label="큐 방식"><button type="button" id="mLinear" aria-pressed="true">일반 큐</button><button type="button" id="mCircular" aria-pressed="false">원형 큐</button></div>
+    <label class="exp" id="expBox" for="ruleOff" hidden><input type="checkbox" id="ruleOff"><span><b>빈 칸 규칙 끄기 (실험)</b><br>front 칸을 비우지 않고 8칸을 모두 채우면?</span></label>
+   </div>
+   <div class="btns"><button type="button" class="btn b" id="bEnq">+ 번호표 뽑고 줄서기</button><button type="button" class="btn r" id="bDeq">− 탑승하기</button><button type="button" class="btn p" id="bReset">처음으로</button></div>
+   <div class="status"><span id="badge" class="state ok"></span><span>현재 <b id="cnt">0</b>명</span><span>다음 번호표 <b id="nxt">A</b></span></div>
+   <div id="msg" class="msg" role="status" aria-live="polite"></div>
+   <div id="mission" class="mission"></div>
+  </div>
+  <div class="stagewrap" id="stageWrap"><div class="stage" id="stage" data-mode="linear">
+   <svg class="bg bg-line" viewBox="0 0 480 480" aria-hidden="true"><line x1="62" y1="240" x2="436" y2="240" stroke="#D9BF8C" stroke-width="3" stroke-dasharray="5 6"/></svg>
+   <svg class="bg bg-ring" viewBox="0 0 480 480" aria-hidden="true"><circle cx="240" cy="240" r="135" fill="none" stroke="#D9BF8C" stroke-width="3" stroke-dasharray="5 6"/></svg>
+   <div class="wall"></div><div class="wallt">끝</div>
+   <div class="center"><b id="cCnt">0명</b><span>빙글빙글 회전목마</span></div>
+  </div></div>
+  <div class="code full">
+   <h4>지금 변수 상태</h4>
+   <div class="vars" id="vars"></div>
+   <h4>실행한 줄이 밝게 표시돼요</h4>
+   <div class="fns"><pre id="codeEnq"></pre><pre id="codeDeq"></pre></div>
+  </div>
+ </div>
+</section>
+</main>
+<div class="foot">오후 7:29 2026-11-30</div>
+</div>
+
+<script>
+const N = 8;
+const L = k => String.fromCharCode(65 + k % 26);
+function mkState(mode, ro){
+  const s = mode === 'linear' ? -1 : 0;
+  return {mode:mode, ro:!!ro, q:Array(N).fill(null), front:s, rear:s, count:0, k:0, last:null};
+}
+function enq(s){
+  const lin = s.mode === 'linear';
+  if(lin && s.rear === N - 1) return {ok:false, why:'linFull'};
+  if(!lin && !s.ro && (s.rear + 1) % N === s.front) return {ok:false, why:'full'};
+  if(!lin && s.ro && s.count === N) return {ok:false, why:'phys'};
+  const old = s.rear;
+  s.rear = lin ? old + 1 : (old + 1) % N;
+  const v = L(s.k++);
+  s.q[s.rear] = v;
+  s.count++;
+  return {ok:true, v:v, old:old, now:s.rear, wrap:!lin && s.rear < old, mis:!lin && s.ro && s.front === s.rear};
+}
+function deq(s){
+  if(s.front === s.rear) return {ok:false, why:s.count > 0 ? 'mis' : 'empty'};
+  const old = s.front;
+  s.front = s.mode === 'linear' ? old + 1 : (old + 1) % N;
+  const v = s.q[s.front];
+  s.q[s.front] = null;
+  s.count--;
+  return {ok:true, v:v, old:old, now:s.front, wrap:s.mode !== 'linear' && s.front < old};
+}
+function judge(s){
+  const e = s.front === s.rear;
+  if(s.mode === 'linear'){
+    if(e) return ['줄이 비었어요 (공백)','warn'];
+    if(s.rear === N-1) return ['rear가 끝에 닿았어요 (포화)','bad'];
+    return ['줄 서는 중','ok'];
+  }
+  if(e) return s.count === 0 ? ['줄이 비었어요 (공백)','warn'] : ['오류! 가득 찼는데 비었다고 착각해요','bad'];
+  if((s.rear + 1) % N === s.front) return ['줄이 가득 찼어요 (포화)','bad'];
+  return ['줄 서는 중','ok'];
+}
+
+(function(){
+  const $ = id => document.getElementById(id);
+  const INK = '#3D1A05', RED = '#D92323', BLUE = '#2563EB';
+
+  const P = (i, r, c) => { const a = (-90 + i*45) * Math.PI/180; return [c + r*Math.cos(a), c + r*Math.sin(a)]; };
+  function ring(o){
+    const z = o.size, c = z/2, R = o.R, cr = o.cr;
+    let s = '<svg viewBox="0 0 '+z+' '+z+'" role="img" aria-label="'+o.label+'"><defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="'+RED+'"/></marker></defs><circle cx="'+c+'" cy="'+c+'" r="'+R+'" fill="none" stroke="#D9BF8C" stroke-width="2" stroke-dasharray="4 5"/>';
+    for(let i = 0; i < 8; i++){
+      const p = P(i, R, c), v = o.items[i], h = o.hatch === i;
+      s += '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+cr+'" fill="'+(v ? '#FFC93C' : h ? '#F0E2BC' : '#fff')+'" stroke="'+(o.hi === i ? RED : INK)+'" stroke-width="2.2"'+((h || o.hi === i) ? ' stroke-dasharray="4 3"' : '')+'/>';
+      if(o.idx) s += '<text x="'+p[0]+'" y="'+(p[1]-cr*.25)+'" text-anchor="middle" font-size="8" fill="#7A3E12">['+i+']</text>';
+      if(v) s += '<text x="'+p[0]+'" y="'+(p[1]+(o.idx ? cr*.55 : 4))+'" text-anchor="middle" font-size="'+(o.idx ? 13 : 11)+'" font-weight="900" fill="'+INK+'">'+v+'</text>';
+    }
+    const mk = (i, r, t, col, bg) => {
+      const p = P(i, r, c);
+      return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="9" fill="'+bg+'" stroke="'+col+'" stroke-width="2"/><text x="'+p[0]+'" y="'+(p[1]+4)+'" text-anchor="middle" font-size="11" font-weight="900" fill="'+col+'">'+t+'</text>';
+    };
+    s += mk(o.f, R - cr - 12, 'F', BLUE, '#DBEAFE') + mk(o.r, R + cr + 12, 'R', RED, '#FFE0E0');
+    if(o.arc){
+      const rr = R - cr - 8, a1 = (-90 + 7*45) * Math.PI/180, a2 = (-90 + 8*45) * Math.PI/180;
+      s += '<path d="M'+(c+rr*Math.cos(a1))+' '+(c+rr*Math.sin(a1))+' A'+rr+' '+rr+' 0 0 1 '+(c+rr*Math.cos(a2))+' '+(c+rr*Math.sin(a2))+'" fill="none" stroke="'+RED+'" stroke-width="3" marker-end="url(#ar)"/><text x="'+c+'" y="'+(c-2)+'" text-anchor="middle" font-size="12" font-weight="900" fill="'+RED+'">(7 + 1) % 8</text><text x="'+c+'" y="'+(c+14)+'" text-anchor="middle" font-size="12" font-weight="900" fill="'+RED+'">= 0</text>';
+    }
+    return s + '</svg>';
+  }
+  const box = (x, y, w, h, t, kind, fs) => '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="10" fill="'+(kind === 'e' ? '#F0E2BC' : '#FFC93C')+'" stroke="'+(kind === 'x' ? RED : INK)+'" stroke-width="2.4"'+(kind === 'e' ? ' stroke-dasharray="4 3"' : '')+'/>' + (t ? '<text x="'+(x+w/2)+'" y="'+(y+h/2+5)+'" text-anchor="middle" font-size="'+(fs||15)+'" font-weight="900" fill="'+INK+'">'+t+'</text>' : '');
+  function art1(){
+    let s = '<svg viewBox="0 0 320 180" role="img" aria-label="pop(0) 뒤 번호표가 한 칸씩 당겨지는 그림"><text x="4" y="48" font-size="12" font-weight="700" fill="#7A3E12">전</text>';
+    ['A','B','C','D'].forEach((t, i) => s += '<text x="'+(64+62*i)+'" y="18" text-anchor="middle" font-size="9" fill="#7A3E12">['+i+']</text>' + box(40 + 62*i, 24, 48, 38, t, i === 0 ? 'x' : ''));
+    s += '<text x="160" y="84" text-anchor="middle" font-size="13" font-weight="900" fill="'+RED+'">pop(0) : A 탑승</text><text x="4" y="136" font-size="12" font-weight="700" fill="#7A3E12">후</text>';
+    ['B','C','D'].forEach((t, i) => s += '<text x="'+(64+62*i)+'" y="108" text-anchor="middle" font-size="12" font-weight="900" fill="'+RED+'">◀</text>' + box(40 + 62*i, 114, 48, 38, t));
+    s += box(226, 114, 48, 38, '', 'e') + '<text x="160" y="172" text-anchor="middle" font-size="11" font-weight="700" fill="'+RED+'">B [1]→[0], C [2]→[1], D [3]→[2]</text>';
+    return s + '</svg>';
+  }
+  function art2(){
+    let s = '<svg viewBox="0 0 340 170" role="img" aria-label="front 앞은 비었는데 rear가 끝이라 못 넣는 그림">';
+    for(let i = 0; i < 8; i++){
+      const x = 10 + 40*i, f = i >= 2;
+      s += '<text x="'+(x+17)+'" y="57" text-anchor="middle" font-size="9" fill="#7A3E12">['+i+']</text>' + box(x, 62, 34, 40, f ? String.fromCharCode(65 + i) : '', f ? '' : 'e', 14);
+      if(!f) s += '<text x="'+(x+17)+'" y="87" text-anchor="middle" font-size="10" fill="#7A3E12">낭비</text>';
+    }
+    s += '<rect x="47" y="20" width="40" height="18" rx="6" fill="#DBEAFE" stroke="'+BLUE+'" stroke-width="2"/><text x="67" y="33" text-anchor="middle" font-size="11" font-weight="900" fill="#1E40AF">front</text><rect x="287" y="116" width="40" height="18" rx="6" fill="#FFE0E0" stroke="'+RED+'" stroke-width="2"/><text x="307" y="129" text-anchor="middle" font-size="11" font-weight="900" fill="#9B1111">rear</text><text x="170" y="158" text-anchor="middle" font-size="12" font-weight="900" fill="'+RED+'">앞이 비어도 rear가 [7]이면 막혀요</text>';
+    return s + '</svg>';
+  }
+
+  $('art1').innerHTML = art1();
+  $('art2').innerHTML = art2();
+  $('art3').innerHTML = ring({size:290, R:100, cr:20, idx:true, items:{5:'F', 6:'G', 7:'H'}, f:4, r:7, hi:0, arc:true, label:'rear가 [7]에서 [0]으로 돌아오는 그림'});
+
+  const tabs = {slides:$('tab-slides'), sim:$('tab-sim')}, views = {slides:$('view-slides'), sim:$('view-sim')};
+  function showTab(n, fromHash){
+    for(const k in tabs){ tabs[k].setAttribute('aria-selected', k === n ? 'true' : 'false'); views[k].hidden = k !== n; }
+    if(n === 'sim') fit();
+    if(!fromHash){ try{ history.replaceState(null, '', '#' + n); }catch(e){} }
+  }
+  tabs.slides.onclick = () => showTab('slides');
+  tabs.sim.onclick = () => showTab('sim');
+  window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if(h === 'sim' || h === 'slides') showTab(h, true); });
+
+  let st = mkState('linear', false);
+  const stage = $('stage'), wrap = $('stageWrap'), cells = [], chips = [];
+  for(let i = 0; i < N; i++){
+    const c = document.createElement('div'); c.className = 'cell';
+    const ch = document.createElement('div'); ch.className = 'chip'; ch.innerHTML = '<span class="idx"></span><span class="no"></span>';
+    c.appendChild(ch); stage.appendChild(c); cells.push(c); chips.push(ch);
+  }
+  const mkM = (cls, t) => { const m = document.createElement('div'); m.className = 'mk ' + cls; m.innerHTML = '<b>' + t + '</b><small></small>'; stage.appendChild(m); return m; };
+  const mF = mkM('f', 'front'), mR = mkM('r', 'rear');
+  const place = (el, x, y, w, h) => { el.style.transform = 'translate(' + (x - w/2) + 'px,' + (y - h/2) + 'px)'; };
+  const ang = i => (-90 + i*45) * Math.PI/180;
+  const xy = (i, rad, lx, ly) => st.mode === 'linear' ? [112 + 44*i, ly] : [240 + rad*Math.cos(ang(i)), 240 + rad*Math.sin(ang(i))];
+  function fit(){ const w = wrap.clientWidth; if(w) stage.style.transform = 'scale(' + Math.min(1, w/480) + ')'; }
+  if(window.ResizeObserver) new ResizeObserver(fit).observe(wrap);
+  window.addEventListener('resize', fit);
+  const setMsg = (t, k) => { const m = $('msg'); m.className = 'msg' + (k ? ' ' + k : ''); m.textContent = t; };
+
+  function missionHTML(){
+    if(st.mode === 'linear') return '<h3>미션: 앞이 비었는데 못 넣는 줄 만들기</h3><ol><li>줄서기를 8번 누르세요</li><li>탑승하기를 3번 누르세요</li><li>다시 줄서기를 눌러 보세요</li></ol><p>앞 3칸이 비었는데도 막히죠? 위에서 <b>원형 큐</b>로 바꿔 같은 순서를 해 보세요.</p>';
+    if(st.ro) return '<h3>실험: front 칸을 비우지 않으면?</h3><ol><li>줄서기를 8번 누르세요 (모든 칸이 차요)</li><li>상태 배지와 front, rear 값을 보세요</li><li>탑승하기를 눌러 보세요</li></ol><p>끝나면 체크를 풀어 원래대로 돌아가요.</p>';
+    return '<h3>미션 1: 시작과 끝 이어보기</h3><ol><li>줄서기 2번 (A, B)</li><li>탑승하기 1번</li><li>줄서기 2번 (C, D)</li></ol><h3 style="margin-top:8px">미션 2: 한 바퀴 돌려 보기</h3><ol><li>처음으로를 누르고 줄서기 7번 (A~G, 8칸인데 7명에서 가득!)</li><li>탑승하기 3번</li><li>줄서기를 눌러 보세요. rear가 [7]에서 [0]으로 돌아와요</li></ol>';
+  }
+
+  const tf = b => '<span class="' + (b ? 't' : 'fl') + '">' + (b ? 'True' : 'False') + '</span>';
+  const paint = s => s.replace(/front/g, '<span class="cf">front</span>').replace(/rear/g, '<span class="cr">rear</span>');
+  function block(type){
+    const lin = st.mode === 'linear', l = st.last, called = l && l.type === type, r = called ? l.r : null, ok = called && r.ok;
+    const calc = (o, n) => lin ? o + ' + 1 → ' + n : '(' + o + ' + 1) % ' + N + ' → ' + n;
+    let rows;
+    if(type === 'enq'){
+      const cond = lin ? 'rear == MAX_SIZE - 1' : st.ro ? 'count == MAX_SIZE' : 'front == (rear + 1) % MAX_SIZE';
+      let cm = '';
+      if(called) cm = (lin ? l.pr + ' == ' + (N-1) : st.ro ? l.pc + ' == ' + N : l.pf + ' == (' + l.pr + ' + 1) % ' + N) + ' → ' + tf(!ok);
+      rows = [
+        ['def enqueue(item):', 1, ''],
+        ['    if ' + cond + ':', 1, called ? cm : '가득 찼나?'],
+        ['        print("줄이 가득 찼어요")', !ok, ''],
+        ['        return', !ok, ''],
+        ['    rear = ' + (lin ? 'rear + 1' : '(rear + 1) % MAX_SIZE'), ok, ok ? calc(r.old, r.now) : ''],
+        ['    queue[rear] = item', ok, ok ? "queue[" + r.now + "] = '" + r.v + "'" : '']
+      ];
+    } else {
+      rows = [
+        ['def dequeue():', 1, ''],
+        ['    if front == rear:', 1, called ? l.pf + ' == ' + l.pr + ' → ' + tf(!ok) : '비었나?'],
+        ['        print("줄이 비었어요")', !ok, ''],
+        ['        return None', !ok, ''],
+        ['    front = ' + (lin ? 'front + 1' : '(front + 1) % MAX_SIZE'), ok, ok ? calc(r.old, r.now) : ''],
+        ['    item = queue[front]', ok, ok ? "item = '" + r.v + "'" : ''],
+        ['    queue[front] = None', ok, ok ? 'queue[' + r.now + '] = None' : ''],
+        ['    return item', ok, ok ? "→ '" + r.v + "'" : '']
+      ];
+    }
+    return rows.map(x => {
+      const cls = !l ? '' : (called ? (x[1] ? ' on' : ' off') : ' off');
+      return '<span class="l' + cls + '">' + paint(x[0]) + (x[2] ? '   <span class="c"># ' + x[2] + '</span>' : '') + '</span>';
+    }).join('');
+  }
+  function renderCode(){
+    $('codeEnq').innerHTML = block('enq');
+    $('codeDeq').innerHTML = block('deq');
+    $('vars').innerHTML = '<span class="cf">front</span> = ' + st.front + ',  <span class="cr">rear</span> = ' + st.rear + ',  MAX_SIZE = ' + N +
+      '<br>queue = [' + st.q.map(v => v === null ? 'None' : "'" + v + "'").join(', ') + ']';
+  }
+
+  function render(){
+    const lin = st.mode === 'linear';
+    stage.setAttribute('data-mode', st.mode);
+    for(let i = 0; i < N; i++){
+      const p = xy(i, 135, 0, 240);
+      place(cells[i], p[0], p[1], 46, 52);
+      const v = st.q[i], res = !lin && !st.ro && i === st.front && v === null, was = lin && i <= st.front && v === null, ch = chips[i];
+      ch.className = 'chip' + (v !== null ? ' filled' : '') + ((res || was) ? ' hatch' : '') + (ch.classList.contains('pop') ? ' pop' : '');
+      ch.querySelector('.idx').textContent = '[' + i + ']';
+      ch.querySelector('.no').textContent = v !== null ? v : (res ? '비움' : (was ? '낭비' : ''));
+    }
+    const f = xy(st.front, 78, 0, 184), r = xy(st.rear, 192, 0, 296);
+    place(mF, f[0], f[1], 78, 34);
+    place(mR, r[0], r[1], 78, 34);
+    mF.querySelector('small').textContent = '=' + st.front + (lin ? '' : ' 비움 칸');
+    mR.querySelector('small').textContent = '=' + st.rear;
+    const j = judge(st), b = $('badge');
+    b.textContent = j[0]; b.className = 'state ' + j[1];
+    $('cnt').textContent = st.count; $('nxt').textContent = L(st.k); $('cCnt').textContent = st.count + '명';
+    $('mission').innerHTML = missionHTML();
+    renderCode();
+  }
+  function popChip(i){ const ch = chips[i]; ch.classList.remove('pop'); void ch.offsetWidth; ch.classList.add('pop'); setTimeout(() => ch.classList.remove('pop'), 600); }
+  function ghost(i, v){
+    const p = xy(i, 135, 0, 240), g = document.createElement('div');
+    g.className = 'cell ghost'; g.style.zIndex = 4;
+    g.style.transform = 'translate(' + (p[0] - 23) + 'px,' + (p[1] - 26) + 'px)';
+    g.innerHTML = '<div class="chip filled"><span class="idx">[' + i + ']</span><span class="no">' + v + '</span></div>';
+    stage.appendChild(g); setTimeout(() => g.remove(), 950);
+  }
+
+  function doEnq(){
+    const first = st.k === 0, pf = st.front, pr = st.rear, pc = st.count, r = enq(st);
+    st.last = {type:'enq', r:r, pf:pf, pr:pr, pc:pc};
+    render();
+    if(!r.ok){
+      if(r.why === 'linFull') setMsg(pf >= 0 ? 'rear가 [' + (N-1) + ']에 닿아서 더 못 넣어요. 앞의 ' + (pf + 1) + '칸은 비어 있는데도요! 원형 큐로 바꿔 보세요.' : '8칸이 모두 찼어요. 누군가 탑승해야 해요.', 'bad');
+      else if(r.why === 'full') setMsg('줄이 가득 찼어요. 칸은 8개지만 front 칸은 비워 두기 때문에 7명까지만 설 수 있어요. 누군가 탑승해야 해요.', 'warn');
+      else setMsg('8칸이 모두 찼어요. 더 넣을 자리가 없어요.', 'warn');
+      return;
+    }
+    popChip(r.now);
+    if(r.mis) setMsg('오류! ' + r.v + '가 들어가 8칸이 모두 찼어요. 그런데 front와 rear가 같아져서 컴퓨터는 "줄이 비었다"고 착각해요. 그래서 front 칸을 비워 둬야 해요.', 'bad');
+    else if(st.mode === 'circular' && !st.ro && first) setMsg('[0]은 front가 가리키는 비움 칸이에요. 그래서 첫 번호표 ' + r.v + '는 [' + r.now + ']에 들어가요.', 'good');
+    else if(r.wrap) setMsg(r.v + ' 번호표! rear가 [' + r.old + ']에서 한 바퀴 돌아 [' + r.now + ']로 왔어요.', 'good');
+    else setMsg(r.v + ' 번호표를 뽑았어요. rear가 [' + r.now + ']로 이동!', '');
+  }
+  function doDeq(){
+    const pf = st.front, pr = st.rear, pc = st.count, cnt = st.count, r = deq(st);
+    st.last = {type:'deq', r:r, pf:pf, pr:pr, pc:pc};
+    render();
+    if(!r.ok){
+      setMsg(r.why === 'mis' ? '컴퓨터는 front와 rear가 같아서 "줄이 비었다"고 판단해요. 실제로는 ' + cnt + '명이 서 있는데도 탑승시킬 수 없어요!' : '줄에 아무도 없어요. 먼저 줄서기를 눌러 보세요.', r.why === 'mis' ? 'bad' : 'warn');
+      return;
+    }
+    ghost(r.now, r.v);
+    setMsg(r.wrap ? r.v + ' 탑승! front가 [' + r.old + ']에서 한 바퀴 돌아 [' + r.now + ']로 왔어요.' : r.v + ' 탑승! front가 [' + r.now + ']로 이동했어요. 이제 [' + r.now + ']이 비움 칸이에요.', r.wrap ? 'good' : '');
+  }
+  function reset(note, mode, ro){ st = mkState(mode || st.mode, ro === undefined ? st.ro : ro); render(); setMsg(note || '처음 상태예요. 줄서기 버튼을 눌러 보세요.', ''); }
+  function setMode(m){
+    $('mLinear').setAttribute('aria-pressed', m === 'linear');
+    $('mCircular').setAttribute('aria-pressed', m === 'circular');
+    $('expBox').hidden = m !== 'circular';
+    $('ruleOff').checked = false;
+    reset(m === 'linear' ? '일반 큐예요. front와 rear는 첫 칸 바로 앞(-1)에서 시작해요.' : '원형 큐예요. 칸이 둥글게 이어졌어요. [0]은 front 칸이라 비워 두고 시작해요.', m, false);
+  }
+  $('bEnq').onclick = doEnq;
+  $('bDeq').onclick = doDeq;
+  $('bReset').onclick = () => reset();
+  $('mLinear').onclick = () => { if(st.mode !== 'linear') setMode('linear'); };
+  $('mCircular').onclick = () => { if(st.mode !== 'circular') setMode('circular'); };
+  $('ruleOff').onchange = e => reset(e.target.checked ? '실험 중이에요. 이제 front 칸을 비우지 않고 8칸을 모두 채울 수 있어요.' : '규칙을 다시 켰어요. [0]은 비워 두고 시작해요.', 'circular', e.target.checked);
+
+  render();
+  setMsg('버튼을 눌러 줄을 세워 보세요. 일반 큐에서 먼저 시작해요.', '');
+  fit();
+  setTimeout(() => { document.body.classList.add('ready'); stage.classList.add('ready'); }, 80);
+  if(location.hash === '#sim') showTab('sim', true);
+})();
+</script>
+</body>
+</html>
